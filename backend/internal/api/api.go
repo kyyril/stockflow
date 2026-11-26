@@ -28,6 +28,10 @@ func NewRouter(s *store.Store) http.Handler {
 	mux.HandleFunc("DELETE /api/products/{id}", srv.deleteProduct)
 	mux.HandleFunc("POST /api/products/{id}/stock", srv.adjustStock)
 	mux.HandleFunc("GET /api/products/{id}/movements", srv.listMovements)
+	mux.HandleFunc("GET /api/orders", srv.listOrders)
+	mux.HandleFunc("POST /api/orders", srv.createOrder)
+	mux.HandleFunc("GET /api/orders/{id}", srv.getOrder)
+	mux.HandleFunc("POST /api/orders/{id}/cancel", srv.cancelOrder)
 
 	return corsMiddleware(mux)
 }
