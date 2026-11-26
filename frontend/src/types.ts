@@ -96,3 +96,17 @@ export interface ApiErrorEnvelope {
     available?: number;
   };
 }
+
+export interface DailySalesItem {
+  sku: string;
+  name: string;
+  qty_sold: number;
+  revenue: number;
+}
+
+export interface DailySalesReport {
+  date: string;
+  order_count: number;
+  total_revenue: number;
+  top_items: DailySalesItem[];
+}

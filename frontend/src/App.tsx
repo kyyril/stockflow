@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, deleteProduct, getProductSummary, listProducts } from './api/client';
+import { ApiError, deleteProduct, getDailySales, getProductSummary, listProducts } from './api/client';
 import { AdjustStockModal } from './components/AdjustStockModal';
 import { OrdersView } from './components/OrdersView';
 import { ProductFormModal } from './components/ProductFormModal';
 import { ProductsTable } from './components/ProductsTable';
 import { SummaryCards } from './components/SummaryCards';
 import { useDebounce } from './hooks/useDebounce';
-import type { Product, ProductFilter, ProductSummary } from './types';
+import type { DailySalesReport, Product, ProductFilter, ProductSummary } from './types';
 
 type Tab = 'products' | 'orders';
 
@@ -34,6 +34,8 @@ export function App() {
 
   const [summary, setSummary] = useState<ProductSummary | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
+  const [dailySales, setDailySales] = useState<DailySalesReport | null>(null);
+  const [dailySalesLoading, setDailySalesLoading] = useState(true);
 
   const [editingProduct, setEditingProduct] = useState<Product | null | undefined>(undefined);
   const [adjustingProduct, setAdjustingProduct] = useState<Product | null>(null);
@@ -69,17 +71,32 @@ export function App() {
     }
   }, []);
 
+  const loadDailySales = useCallback(async () => {
+    setDailySalesLoading(true);
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const res = await getDailySales(today);
+      setDailySales(res);
+    } catch {
+      // Non-critical — don't surface this as a blocking error.
+    } finally {
+      setDailySalesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     void loadProducts();
   }, [loadProducts]);
 
   useEffect(() => {
     void loadSummary();
-  }, [loadSummary]);
+    void loadDailySales();
+  }, [loadSummary, loadDailySales]);
 
   function refreshAll() {
     void loadProducts();
     void loadSummary();
+    void loadDailySales();
   }
 
   async function handleDelete(product: Product) {
@@ -126,7 +143,12 @@ export function App() {
         </nav>
       </header>
 
-      <SummaryCards summary={summary} loading={summaryLoading} />
+      <SummaryCards
+        summary={summary}
+        loading={summaryLoading}
+        dailySales={dailySales}
+        dailySalesLoading={dailySalesLoading}
+      />
 
       {tab === 'products' ? (
         <main>

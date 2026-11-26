@@ -4,6 +4,7 @@ import type {
   ApiErrorEnvelope,
   CreateOrderPayload,
   CreateProductPayload,
+  DailySalesReport,
   Product,
   ProductFilter,
   ProductListResponse,
@@ -129,4 +130,8 @@ export function cancelOrder(id: number): Promise<SalesOrder> {
   return request<SalesOrder>(`/api/orders/${id}/cancel`, {
     method: 'POST',
   });
+}
+
+export function getDailySales(date: string): Promise<DailySalesReport> {
+  return request<DailySalesReport>(`/api/reports/daily-sales?date=${encodeURIComponent(date)}`);
 }

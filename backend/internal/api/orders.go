@@ -56,7 +56,7 @@ func (s *Server) createOrder(w http.ResponseWriter, r *http.Request) {
 		items = append(items, store.OrderItemInput{SKU: sku, Qty: it.Qty})
 	}
 
-	order, err := s.store.CreateOrder(r.Context(), customer, items)
+	order, err := s.store.CreateOrder(r.Context(), customer, items, strings.TrimSpace(r.Header.Get("Idempotency-Key")))
 	if err != nil {
 		var unk *store.UnknownSKUError
 		var insuff *store.InsufficientStockError

@@ -1,6 +1,28 @@
 import { formatIDR, formatRelativeTime } from '../format';
 import type { Product } from '../types';
 
+const SKELETON_ROWS = 6;
+
+function SkeletonRow() {
+  return (
+    <tr>
+      <td><span className="skeleton skel-sm" /></td>
+      <td><span className="skeleton skel-xl" /></td>
+      <td className="num"><span className="skeleton skel-md" /></td>
+      <td className="num"><span className="skeleton skel-sm" /></td>
+      <td><span className="skeleton skel-sm" /></td>
+      <td><span className="skeleton skel-md" /></td>
+      <td>
+        <div className="actions-cell">
+          <span className="skeleton skel-sm" />
+          <span className="skeleton skel-sm" />
+          <span className="skeleton skel-sm" />
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 interface ProductsTableProps {
   products: Product[];
   loading: boolean;
@@ -31,11 +53,7 @@ export function ProductsTable({
     );
   }
 
-  if (loading) {
-    return <div className="state-box">Loading products...</div>;
-  }
-
-  if (products.length === 0) {
+  if (!loading && products.length === 0) {
     return <div className="state-box">No products match your current search or filter.</div>;
   }
 
@@ -54,50 +72,54 @@ export function ProductsTable({
           </tr>
         </thead>
         <tbody>
-          {products.map((product) => (
-            <tr key={product.id}>
-              <td className="mono">{product.sku}</td>
-              <td>{product.name}</td>
-              <td className="num">{formatIDR(product.price)}</td>
-              <td className="num">
-                {product.stock}
-                {product.is_active && product.stock <= 10 && (
-                  <span className="badge badge-low">Low</span>
-                )}
-              </td>
-              <td>
-                <span className={`badge ${product.is_active ? 'badge-active' : 'badge-inactive'}`}>
-                  {product.is_active ? 'Active' : 'Inactive'}
-                </span>
-              </td>
-              <td>{formatRelativeTime(product.last_movement_at)}</td>
-              <td>
-                <div className="actions-cell">
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => onAdjustStock(product)}
-                  >
-                    Adjust
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => onEdit(product)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-danger"
-                    onClick={() => onDelete(product)}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
+          {loading
+            ? Array.from({ length: SKELETON_ROWS }).map((_, i) => <SkeletonRow key={i} />)
+            : products.map((product) => (
+                <tr key={product.id}>
+                  <td className="mono">{product.sku}</td>
+                  <td>{product.name}</td>
+                  <td className="num">{formatIDR(product.price)}</td>
+                  <td className="num">
+                    {product.stock}
+                    {product.is_active && product.stock <= 10 && (
+                      <span className="badge badge-low">Low</span>
+                    )}
+                  </td>
+                  <td>
+                    <span
+                      className={`badge ${product.is_active ? 'badge-active' : 'badge-inactive'}`}
+                    >
+                      {product.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                  <td>{formatRelativeTime(product.last_movement_at)}</td>
+                  <td>
+                    <div className="actions-cell">
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => onAdjustStock(product)}
+                      >
+                        Adjust
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => onEdit(product)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-danger"
+                        onClick={() => onDelete(product)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
         </tbody>
       </table>
     </div>

@@ -41,7 +41,17 @@ func (e *UnknownSKUError) Error() string {
 	return fmt.Sprintf("unknown sku: %s", e.SKU)
 }
 
-func (s *Store) CreateOrder(ctx context.Context, customer string, items []OrderItemInput) (SalesOrder, error) {
+func (s *Store) CreateOrder(ctx context.Context, customer string, items []OrderItemInput, idempotencyKey string) (SalesOrder, error) {
+	if idempotencyKey != "" {
+		existing, err := s.FindOrderByIdempotencyKey(ctx, idempotencyKey)
+		if err != nil {
+			return SalesOrder{}, err
+		}
+		if existing != nil {
+			return *existing, nil
+		}
+	}
+
 	sorted := make([]OrderItemInput, len(items))
 	copy(sorted, items)
 	// Lock rows in deterministic SKU order to prevent deadlocks across concurrent multi-item orders.
@@ -133,6 +143,22 @@ func (s *Store) CreateOrder(ctx context.Context, customer string, items []OrderI
 			VALUES ($1, 'out', $2, $3)
 		`, r.productID, r.qty, note); err != nil {
 			return SalesOrder{}, fmt.Errorf("insert order movement: %w", err)
+		}
+	}
+
+	if idempotencyKey != "" {
+		_, iErr := tx.Exec(ctx, `INSERT INTO idempotency_keys (key, order_id) VALUES ($1, $2)`, idempotencyKey, order.ID)
+		if iErr != nil {
+			if isPgCode(iErr, "23505") {
+				// Race: another goroutine committed the same key first. Discard this order.
+				_ = tx.Rollback(ctx)
+				existing, fErr := s.FindOrderByIdempotencyKey(ctx, idempotencyKey)
+				if fErr != nil || existing == nil {
+					return SalesOrder{}, fmt.Errorf("idempotency race resolution: %w", fErr)
+				}
+				return *existing, nil
+			}
+			return SalesOrder{}, fmt.Errorf("store idempotency key: %w", iErr)
 		}
 	}
 
