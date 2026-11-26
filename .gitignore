@@ -1,0 +1,9 @@
+.DS_Store
+.env
+*.log
+*.exe
+backend/bin/
+backend/tmp/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
