@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, deleteProduct, getProductSummary, listProducts } from './api/client';
+import { AdjustStockModal } from './components/AdjustStockModal';
+import { OrdersView } from './components/OrdersView';
 import { ProductFormModal } from './components/ProductFormModal';
 import { ProductsTable } from './components/ProductsTable';
 import { SummaryCards } from './components/SummaryCards';
@@ -34,6 +36,7 @@ export function App() {
   const [summaryLoading, setSummaryLoading] = useState(true);
 
   const [editingProduct, setEditingProduct] = useState<Product | null | undefined>(undefined);
+  const [adjustingProduct, setAdjustingProduct] = useState<Product | null>(null);
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
@@ -180,7 +183,7 @@ export function App() {
             onRetry={loadProducts}
             onEdit={(p) => setEditingProduct(p)}
             onDelete={handleDelete}
-            onAdjustStock={() => setActionError('Stock adjustment modal will be added in the next step.')}
+            onAdjustStock={(p) => setAdjustingProduct(p)}
           />
 
           {!loading && !error && total > 0 && (
@@ -210,13 +213,23 @@ export function App() {
           )}
         </main>
       ) : (
-        <main className="state-box">Sales Orders view will be added in the next step.</main>
+        <main>
+          <OrdersView products={products} onInventoryChanged={refreshAll} />
+        </main>
       )}
 
       {editingProduct !== undefined && (
         <ProductFormModal
           product={editingProduct}
           onClose={() => setEditingProduct(undefined)}
+          onSaved={refreshAll}
+        />
+      )}
+
+      {adjustingProduct && (
+        <AdjustStockModal
+          product={adjustingProduct}
+          onClose={() => setAdjustingProduct(null)}
           onSaved={refreshAll}
         />
       )}
